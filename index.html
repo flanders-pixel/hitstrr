@@ -472,6 +472,17 @@ function renderHome(){
   return root;
 }
 
+// The same song can have several Spotify IDs (album, single, remaster…), so
+// duplicates are matched on title + main artist as well as on ID.
+const VERSION_WORDS=/\b(remaster(ed)?|re-?recorded|version|mix|edit|mono|stereo|live|demo|session|acoustic|single|arr|feat|ft|bonus)\b/i;
+function songKey(t){
+  const squash=x=>x.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+  const title=String(t.title||'').replace(/\s*[(\[][^)\]]*[)\]]/g,m=>VERSION_WORDS.test(m)?'':m).replace(/\s+-\s+.*$/,m=>VERSION_WORDS.test(m)?'':m);
+  const artist=String(t.artist||'').split(/ & |, |; /)[0].replace(/^the\s+/i,'');
+  const a=squash(title),b=squash(artist);
+  return a&&b?a+'|'+b:null;
+}
+
 function buildCombinedPlaylist(){
   const seen=new Set();const out=[];
   const all=getAllPlaylists();
@@ -480,7 +491,9 @@ function buildCombinedPlaylist(){
     if(!pl)return;
     pl.tracks.forEach(t=>{
       const tid=t.id||t.spotifyId;
-      if(!seen.has(tid)){seen.add(tid);out.push({...t,id:tid});}
+      const key=songKey(t);
+      if(seen.has(tid)||(key&&seen.has(key)))return;
+      seen.add(tid);if(key)seen.add(key);out.push({...t,id:tid});
     });
   });
   return out;
