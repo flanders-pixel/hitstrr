@@ -467,7 +467,7 @@ function renderHome(){
   },!canStart));
 
   ap(root,btn('solo-btn','SINGLE PLAYER MODE',()=>{if(canStart)startSolo();},!canStart));
-  ap(root,h('p',{class:'solo-hint',text:'Build the longest timeline you can. You start with 1 life. Name the artist & song to earn more.'}));
+  ap(root,h('p',{class:'solo-hint',text:'Build the longest timeline you can. You start with 1 life. Place a song right and name both artist & song to earn another.'}));
   return root;
 }
 
@@ -704,8 +704,8 @@ function renderResults(){
 }
 
 // ── Single player mode ────────────────────────────────────────────────────────
-// A wrong placement costs a life, naming artist & song earns one.
-// A wrong placement on the last life ends the game, named or not.
+// A wrong placement always costs a life. Naming artist & song earns one,
+// but only when the song was also placed right.
 const SOLO_START_LIVES = 1;
 
 function startSolo(){
@@ -728,16 +728,15 @@ function soloDraw(){
 function soloReveal(){
   const g=state.solo;
   g.correct=isCorrect(g.timeline,g.card,state.slot);
-  if(g.correct)g.timeline.splice(state.slot,0,g.card);
-  if(!g.correct&&g.lives<=1){g.lives=0;g.phase='result';}
-  else g.phase='name';
+  if(g.correct){g.timeline.splice(state.slot,0,g.card);g.phase='name';}
+  else{g.lives--;g.phase='result';}
   render();
 }
 
 function soloSettle(named){
   const g=state.solo;
   g.named=named;
-  g.lives+=(named?1:0)-(g.correct?0:1);
+  if(named)g.lives++;
   g.phase='result';render();
 }
 
@@ -760,7 +759,7 @@ function renderSolo(){
     ap(root,h('div',{class:'mystery-card',text:'🎵 Mystery Song — tap a slot to place it'}));
     ap(root,renderPlaceSlots(g.timeline,state.slot));
     if(state.slot!==null){
-      ap(root,h('p',{class:'solo-hint',text:'🎤 Say the artist & song out loud before you reveal.'}));
+      ap(root,h('p',{class:'solo-hint',text:'🎤 Say the artist & song out loud before you reveal. It only counts if you place it right.'}));
       ap(root,btn('lock-btn','👁 LOCK IN & REVEAL',soloReveal));
     }
     ap(root,btn('skip-btn','⚠️ Song unavailable — draw another',()=>{
@@ -776,12 +775,12 @@ function renderSolo(){
 
   if(g.phase==='name'){
     ap(root,div('bonus-popup',h('p',{class:'bonus-emoji',text:'🎤'}),h('p',{class:'bonus-title',text:'Did you name the artist & song?'}),
-      h('p',{class:'bonus-sub',text:g.correct?'Naming both earns a life':'Naming both makes up for the life you lose'}),
+      h('p',{class:'bonus-sub',text:'Naming both earns a life'}),
       div('bonus-btns',btn('bonus-yes','✓ Yes — +1 ❤️',()=>soloSettle(true)),btn('bonus-no','✗ No',()=>soloSettle(false)))));
   }
 
   if(g.phase==='result'){
-    const msg=g.correct?(g.named?'+1 ❤️ for naming it':null):g.named?'Naming it made up for the lost life':g.lives>0?'You lost a life':'No lives left';
+    const msg=g.correct?(g.named?'+1 ❤️ for naming it':null):g.lives>0?'You lost a life':'No lives left';
     if(msg)ap(root,h('p',{class:'solo-life',text:msg}));
     if(g.lives>0){
       ap(root,btn(g.correct?'next-ok':'next-next','NEXT SONG →',soloDraw));
