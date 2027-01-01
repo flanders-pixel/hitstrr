@@ -69,6 +69,103 @@ function getAllPlaylists(){
   return out;
 }
 
+// ── Manual year corrections (keyed by Spotify track ID) ───────────────────────
+// Applied to playlists loaded from the server, so they survive Railway redeploys.
+const YEAR_FIXES = {
+  '0hCW6LbmFCYwM1uGmnjjNe': 1997, // Karma Police (was 2000)
+  '55f4JiHsK46ftCjzr5CiKl': 1957, // Young Blood (was 1980)
+  '2P841egdsDwDc0Fx0qkamZ': 1969, // It's Your Thing (was 1973)
+  '0V1hBXTdYOWv3N2FVzG3OM': 1965, // Don't Let Me Be Misunderstood (was 1978)
+  '7EwcNyYIMehlWfjk0yprbj': 1982, // Should I Stay Or Should I Go (was 1981)
+  '4b8GTae6rqb9oPiRzVa3Gy': 1993, // Loser (was 1991)
+  '6UaocmOO1bO7YwfHv9Kqcy': 1973, // Midnight Train to Georgia (was 1987)
+  '4oHaKoYSg0gdexLoGrGvxd': 1973, // Midnight Train to Georgia (copy 2) (was 1987)
+  '4olI926f2VKtHPcGzNMj2Y': 1967, // The Wind Cries Mary (was 2000)
+  '5r35Zd5Onw3aV3Gm9XdgtI': 1991, // Come As You Are (was 2000)
+  '0tk8p69r1Ed2OuqiXxHdAQ': 1961, // The Wanderer (was 1971)
+  '4Y13tcnF3rc1SHfNyVTjAG': 1971, // Respect Yourself (was 1972)
+  '5VhtVA9n6B6HDlBWip9FoY': 1979, // Dancing Barefoot (was 1975)
+  '6XDdmCAuodZfXtEgJcxpS2': 1972, // Heart of Gold (was 1977)
+  '2JO3HwMRPeya8bXbtbyPcf': 1980, // Love Will Tear Us Apart (was 1981)
+  '3CrbWMJbTlI9T4pB7p5J35': 1958, // Stagger Lee (was 1972)
+  '2NMgVh5qaPprKTEzFe3501': 1978, // Roxanne (was 1989)
+  '11CeyEFt21BvAICfd4U8FA': 1970, // Cecilia (was 1972)
+  '0I4yYE831a8SW8QIx6bz4x': 1968, // Crimson & Clover (was 1969)
+  '0LfiPrJKVVpnkXUcLLMzOo': 1971, // A Horse with No Name (was 1973)
+  '4CzFZLAEE9nugj3VxBEZgR': 1980, // Night of the Vampire (was 1987)
+  '4ia8x5fS8nS1hOdtWlj9QW': 1980, // It's a Cold Night for Alligators (was 2002)
+  '5UmShztaom7H05hfYvAAkA': 1965, // Play With Fire (was 2007)
+  '1i6N76fftMZhijOzFQ5ZtL': 1977, // Psycho Killer (was 1976)
+  '1QHvQsqTuLKpnqap7z7sNN': 1967, // Just Dropped In (was 1992)
+  '4FYzK9ham6nSOOYvX69Vx8': 1988, // Fisherman's Blues (was 1990)
+  '7D4yOkBDXM9BVnEidQnqu0': 1978, // If The Kids Are United (was 1989)
+  '12EmtmrtTef9AsvbHDFqGM': 1973, // Personality Crisis (was 1977)
+  '3P6OwCX7Ofiaaqtvujb6i5': 1955, // Sixteen Tons (was 1956)
+  '1Jwc3ODLQxtbnS8M9TflSP': 1986, // Walk Like an Egyptian (was 1991)
+  '3iG8bFTe0yn6hDQ7XCbhq5': 1997, // Into My Arms (was 1998)
+  '7F6p9SmYY19G3c3SbvGDDG': 1990, // The Ship Song (was 1998)
+  '6DnKPMbm4KnBP16v7xde4J': 1977, // Solsbury Hill (was 1983)
+  '1wAvaUHRV7ThdmEgBT3W2A': 1981, // Everythings Gone Green (was 2005)
+  '4Lz7zvtWOXJlJ591pSo7Tu': 1982, // Temptation (was 1999)
+  '0P1uVFhdZsNkMPbEgtNj5q': 1980, // You'll Always Find Me In The Kitchen At Parties (was 1978)
+  '7jl7JwROOrvf0yOLF4AKfI': 1972, // The Four Horsemen (was 1971)
+  '6xVq4SrxJHWLLKq91ZeCqm': 1978, // Ever Fallen in Love (was 1991)
+  '0NBgmP6Yg5xZYsnIZ0pGdo': 1980, // Atmosphere (was 1984)
+  '0dJV9px1XEdvLww7zIW1dL': 1958, // Theme From Rawhide (was 2001)
+  '2num7KMMV79tx9bQAtkh5h': 1990, // Candy (was 1991)
+  '4NR9l4ca4iOJ93sJX37IeT': 1979, // Dream Baby Dream (was 1981)
+  '0NX14YH2t16bwwlJSfXazr': 1987, // Can't Hardly Wait (was 1984)
+  '2d1vGDzaGWbCkupDsPniA7': 1990, // Butterfly On A Wheel (was 1989)
+  '7BIj2EumM3JA6NmxPcF6C5': 1961, // Ue o muite arukō (Sukiyaki) (was 2009)
+  '4v7DCN09hgXkKazefkznDQ': 2004, // Lonely (was 2003)
+  '0IaR6HCEObaHxA52i0fdKU': 2009, // Threw It On The Ground (was 2011)
+  '6NxKPSgpWDbeeOPxlzn7pE': 2005, // Bad Things (was 2009)
+  '7qw4F9ebIh2z1dSBpJMfdt': 1976, // Seabird (was 1998)
+  '7e2ExzCUgjOntmlZCTDSWk': 1974, // Autobahn (was 1975)
+  '7uEcCGtM1FBBGIhPozhJjv': 1967, // Daydream Believer (was 1968)
+  '5CNtRWCtAfWivjpjr8QdR2': 1997, // I Wanna Be the Only One (was 2002)
+  '6CSLNGruNhqpb5zhfs5n3i': 1980, // Celebration (was 1992)
+  '59oPFBesMm8CFVwdRRm2k2': 1961, // Jump in the Line (was 1966)
+  '6pyex9B1kBoRIuabBAc4m8': 1957, // Jailhouse Rock (was 1973)
+  '6WLhSTndp8gFqVn4uWwnRk': 2002, // Burnin' Love (Wynonna) (was 2003)
+  '7rIovIsXE6kMn629b7kDig': 1978, // I Will Survive (was 1977)
+  '2KOt2JrCB720UxIbyzweQo': 1965, // Barbara Ann (was 1974)
+  '5nNmj1cLH3r4aA4XDJ2bgY': 1978, // September (was 1992)
+  '22ff60cZy4APp7bzESHLR8': 1976, // Disco Inferno (was 1978)
+  '5NwkWwfRJaT55hEPtCmJHx': 1986, // You're the Voice (was 1987)
+  '7LRMbd3LEoV5wZJvXT1Lwb': 1975, // T.N.T. (was 1976)
+  '6dK1HEHZcQlh24bSU7pTaZ': 1998, // Mundian to Bach Ke (was 2003)
+  '49X0LAl6faAusYq02PRAY6': 2000, // Lady - Hear Me Tonight (was 2001)
+  '3V3MQOlQqq8SZ7BcoN4QCn': 1968, // Piece of My Heart (Janis Joplin) (was 1990)
+  '3XorCFmcupSm5QS6hA9g4N': 1996, // I Want You (Savage Garden) (was 1997)
+  '06HRc41zK97Hh9AcuyXVZn': 1991, // Baila Me (was 1988)
+  '3yDhZq8f17SmumVmEyCaRN': 1982, // Give It Up (was 1997)
+};
+// Tracks left out of server playlists because their release year is unconfirmed.
+// Delete a line to bring that track back.
+const EXCLUDED_TRACKS = new Set([
+  '3qLR1McIewujzDePYTidUR', // Zwampen – Electric Banana Band
+  '2GTLX2CONNDS00o5RuLSed', // Ruby - Are You Mad at Your Man – The Osborne Brothers
+  '4SiUHF2TF8QDnvRfNi2egW', // Du gröna, du svarta – Attentat
+  '1IszMyosIqVPqqVuX0g220', // Här är gaisarna från Götet – Attentat
+  '3InPpeohu4RjhY3VP7EWGA', // Har någon sett Sabina? – Stefan Sundström
+  '2FCGXXHuwlxfLApzJ3Y9GN', // Malena – Stefan Sundström
+  '115wt3IxmsSOsQcTxJrEeF', // Amors pilar – Stefan Sundström
+  '2hzDvTtnsVzjAJUmv6rt92', // Pank – Lars Demian
+  '2NgAo3Pd3G63arjBfxKikq', // Konungens skål – Lars Demian
+  '7sd82LR8HamTr1HD6foVX0', // My Little Armalite – The Irish Brigade
+]);
+function applyYearFixes(playlists){
+  playlists.forEach(pl=>{
+    pl.tracks=(pl.tracks||[]).filter(t=>!EXCLUDED_TRACKS.has(t.id));
+    pl.tracks.forEach(t=>{
+      const y=YEAR_FIXES[t.id];
+      if(y){t.year=y;t.yearWarning=null;}
+    });
+  });
+  return playlists;
+}
+
 // ── Server API calls ──────────────────────────────────────────────────────────
 async function loadServerPlaylists(){
   if(API_URL.includes('YOUR_RAILWAY_URL')){
@@ -77,7 +174,7 @@ async function loadServerPlaylists(){
   try{
     const res=await fetch(API_URL+'/playlists');
     if(!res.ok)throw new Error('Server error '+res.status);
-    state.serverPlaylists=await res.json();
+    state.serverPlaylists=applyYearFixes(await res.json());
     state.playlistsLoaded=true;state.playlistsError=null;
   }catch(e){
     state.playlistsLoaded=true;state.playlistsError=e.message;
@@ -401,17 +498,19 @@ function doReveal(){
     return diff!==0?diff:others.indexOf(a.playerIdx)-others.indexOf(b.playerIdx);
   });
   let winner=null;
-  for(const c of sorted){
-    if(isCorrect(tl,card,c.slot)){
-      winner=c.playerIdx;
-      const wt=[...state.timelines[winner],card];wt.sort((a,b)=>a.year-b.year);
-      state.timelines[winner]=wt;state.scores[winner]++;break;
-    }
-  }
-  if(winner===null&&isCorrect(tl,card,slot)){
+  // The guessing player has priority: challengers only win if the original placement is wrong.
+  if(isCorrect(tl,card,slot)){
     winner=turn;
     const next=[...tl];next.splice(slot,0,card);
     state.timelines[turn]=next;state.scores[turn]++;
+  } else {
+    for(const c of sorted){
+      if(isCorrect(tl,card,c.slot)){
+        winner=c.playerIdx;
+        const wt=[...state.timelines[winner],card];wt.sort((a,b)=>a.year-b.year);
+        state.timelines[winner]=wt;state.scores[winner]++;break;
+      }
+    }
   }
   state.result={winner,gameWon:winner!==null&&state.scores[winner]>=state.goalScore};
   state.phase='namebonus';render();
