@@ -704,8 +704,8 @@ function renderResults(){
 }
 
 // ── Single player mode ────────────────────────────────────────────────────────
-// A wrong placement costs a life, naming artist & song earns one. Both are
-// settled together after the reveal, so naming a song can save a last life.
+// A wrong placement costs a life, naming artist & song earns one.
+// A wrong placement on the last life ends the game, named or not.
 const SOLO_START_LIVES = 1;
 
 function startSolo(){
@@ -729,7 +729,9 @@ function soloReveal(){
   const g=state.solo;
   g.correct=isCorrect(g.timeline,g.card,state.slot);
   if(g.correct)g.timeline.splice(state.slot,0,g.card);
-  g.phase='name';render();
+  if(!g.correct&&g.lives<=1){g.lives=0;g.phase='result';}
+  else g.phase='name';
+  render();
 }
 
 function soloSettle(named){
